@@ -86,19 +86,34 @@ export const BettingBoard: React.FC<BettingBoardProps> = ({
   ) => {
     const amount = activeBets[betId];
     const payout = !isSpinning ? payoutToasts?.[betId] : undefined;
+    const isSpotHovered = hoveredBetId === betId && !isSpinning;
 
     if (!amount && !payout) return null;
 
     return (
       <>
         {amount ? (
-          <span className="pointer-events-none absolute left-1/2 top-1/2 z-30 animate-chip-settle">
-            <CasinoChip value={amount} size={size} stacked={amount > 5} />
+          <span
+            data-testid={`placed-chip-stack-${betId}`}
+            className="chip-stack-anchor pointer-events-none absolute left-1/2 top-1/2 z-30 animate-chip-settle"
+          >
+            <span
+              data-testid={`interactive-chip-visual-${betId}`}
+              data-hovered={isSpotHovered ? 'true' : 'false'}
+              className="chip-stack-interactive"
+            >
+              <CasinoChip
+                value={amount}
+                size={size}
+                selected={isSpotHovered}
+                stacked={amount > 5}
+              />
+            </span>
           </span>
         ) : payout ? (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute left-1/2 top-1/2 z-30 -translate-x-1/2 -translate-y-1/2 opacity-85"
+            className="chip-stack-anchor pointer-events-none absolute left-1/2 top-1/2 z-30 opacity-85"
           >
             <CasinoChip value={payout.stake} size={size} selected stacked={payout.stake > 5} />
           </span>

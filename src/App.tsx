@@ -37,6 +37,7 @@ import {
   createInitialStrategyState,
 } from './game/strategyEngine';
 import { computeSessionStatistics } from './game/statisticsEngine';
+import { usePersistedGameState } from './game/usePersistedGameState';
 import { RouletteWheel, SpinRequest } from './components/RouletteWheel';
 import { BettingBoard } from './components/BettingBoard';
 import { TopRail } from './components/TopRail';
@@ -49,6 +50,11 @@ import { SpinInsightsDrawer } from './components/SpinInsightsDrawer';
 import { StatisticsModal } from './components/StatisticsModal';
 import { HowToPlayModal } from './components/HowToPlayModal';
 import { GuideBoardHighlight } from './game/guideEngine';
+import { evaluateWinCelebration } from './game/confettiEngine';
+import {
+  CelebrationBurstRequest,
+  ConfettiOverlay,
+} from './components/ConfettiOverlay';
 
 type GamePhase = 'title' | 'playing' | 'paused' | 'gameover';
 
@@ -71,11 +77,16 @@ function hasAutostartFlag(): boolean {
 }
 
 export default function App() {
-  const [phase, setPhase] = useState<GamePhase>(() =>
-    hasAutostartFlag() ? 'playing' : 'title'
-  );
   const [selectedStartingBankroll, setSelectedStartingBankroll] = useState<number>(1000);
-  const [gameState, setGameState] = useState<RouletteState>(() => createInitialState(1000));
+  const {
+    gameState,
+    setGameState,
+    hasSavedSession,
+    resetPersistedSession,
+  } = usePersistedGameState(selectedStartingBankroll);
+  const [phase, setPhase] = useState<GamePhase>(() =>
+    hasAutostartFlag() || hasSavedSession ? 'playing' : 'title'
+  );
   const [selectedChip, setSelectedChip] = useState<ChipDenomination>(25);
   const [isSpinning, setIsSpinning] = useState<boolean>(false);
   const [fastMode, setFastMode] = useState<boolean>(false);
@@ -100,8 +111,11 @@ export default function App() {
     Record<string, WinningSpotPayout>
   >({});
   const [payoutToastKey, setPayoutToastKey] = useState<number>(0);
+  const [celebrationBurst, setCelebrationBurst] =
+    useState<CelebrationBurstRequest | null>(null);
 
   const spinCounterRef = useRef<number>(0);
+  const burstCounterRef = useRef<number>(0);
   const payoutTimerRef = useRef<number | null>(null);
   const stateRef = useRef<RouletteState>(gameState);
   stateRef.current = gameState;
@@ -112,6 +126,7 @@ export default function App() {
       payoutTimerRef.current = null;
     }
     setActivePayoutToasts({});
+    setCelebrationBurst(null);
   }, []);
 
   useEffect(() => {
@@ -154,7 +169,7 @@ export default function App() {
     if (document.activeElement instanceof HTMLElement) {
       document.activeElement.blur();
     }
-    setGameState(createInitialState(selectedStartingBankroll));
+    resetPersistedSession(selectedStartingBankroll);
     setStrategyState((prev) =>
       createInitialStrategyState(prev.strategyId, prev.baseUnit, prev.targetSpot)
     );
@@ -169,7 +184,23 @@ export default function App() {
     document.body.dataset.state = 'playing';
     setPhase('playing');
     soundEngine.playChipClick();
-  }, [clearPayoutToasts, selectedStartingBankroll]);
+  }, [clearPayoutToasts, resetPersistedSession, selectedStartingBankroll]);
+
+  const handleResumeSavedSession = useCallback(() => {
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+    setStatsOpen(false);
+    setInsightsOpen(false);
+    setGuideOpen(false);
+    setGuideHighlight(null);
+    clearPayoutToasts();
+    setIsSpinning(false);
+    setSpinRequest(null);
+    document.body.dataset.state = 'playing';
+    setPhase('playing');
+    soundEngine.playChipClick();
+  }, [clearPayoutToasts]);
 
   const handlePlaceBet = useCallback(
     (betId: string) => {
@@ -424,10 +455,23 @@ export default function App() {
     setIsSpinning(false);
 
     const colorWord = getColorLabel(record.color);
+    const winCelebration = evaluateWinCelebration(record);
     if (record.totalReturn > 0) {
-      const isBigWin = record.totalReturn >= record.totalBet * 6 || record.totalReturn >= 250;
+      const isBigWin =
+        winCelebration.isLargePayout ||
+        record.totalReturn >= record.totalBet * 6 ||
+        record.totalReturn >= 250;
       soundEngine.playWinChime(isBigWin);
       setCelebrationTrigger((c) => c + 1);
+
+      if (winCelebration.isLargePayout) {
+        burstCounterRef.current += 1;
+        setCelebrationBurst({
+          burstId: burstCounterRef.current,
+          evaluation: winCelebration,
+          winningNumber: record.winningNumber,
+        });
+      }
 
       // Show per-stack animated Payout Toasts on each winning spot briefly
       if (record.winningPayouts.length > 0) {
@@ -496,7 +540,7 @@ export default function App() {
   }, []);
 
   const handleResetSession = useCallback(() => {
-    setGameState(createInitialState(selectedStartingBankroll));
+    resetPersistedSession(selectedStartingBankroll);
     setStrategyState((prev) =>
       createInitialStrategyState(prev.strategyId, prev.baseUnit, prev.targetSpot)
     );
@@ -506,7 +550,7 @@ export default function App() {
     setIsSpinning(false);
     setSpinRequest(null);
     setPhase('playing');
-  }, [selectedStartingBankroll]);
+  }, [clearPayoutToasts, resetPersistedSession, selectedStartingBankroll]);
 
   // Global Keyboard Shortcuts
   useEffect(() => {
@@ -694,8 +738,18 @@ export default function App() {
 
         <TitleOverlay
           selectedBankroll={selectedStartingBankroll}
+          savedSessionInfo={
+            hasSavedSession
+              ? {
+                  balance: gameState.balance,
+                  activeBetTotal: currentBet,
+                  totalSpins: gameState.totalSpins,
+                }
+              : null
+          }
           onSelectBankroll={setSelectedStartingBankroll}
           onStart={handleStartFromTitle}
+          onResumeSaved={handleResumeSavedSession}
           onOpenGuide={() => setGuideOpen(true)}
         />
 
@@ -728,6 +782,9 @@ export default function App() {
       data-theatre-mode={isSpinning ? 'active' : 'inactive'}
       className="relative flex min-h-screen w-full flex-col bg-[#08100D] text-[#F4EFE6]"
     >
+      {/* Screen-Wide Confetti & Glitter Celebration Overlay on Large Payouts */}
+      <ConfettiOverlay burstRequest={celebrationBurst} />
+
       {/* Theatre Mode Dimming & Spotlight Overlay (active while ball is in play) */}
       <div
         aria-hidden="true"

@@ -53,8 +53,36 @@
   }
 }
 
+.chip-stack-anchor {
+  transform: translate(-50%, -50%);
+}
+
 .animate-chip-settle {
-  animation: chipSettle 160ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: chipSettle 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Interactive chip stack hover lift & subtle grow feedback on the BettingBoard */
+.chip-stack-interactive {
+  display: inline-flex;
+  transform: translateY(0) scale(1);
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.65));
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+button[data-bet-id]:not(:disabled):hover .chip-stack-interactive,
+button[data-bet-id]:not(:disabled):focus-visible .chip-stack-interactive,
+.chip-stack-interactive[data-hovered="true"] {
+  transform: translateY(-4px) scale(1.13);
+  filter:
+    drop-shadow(0 8px 14px rgba(0, 0, 0, 0.85))
+    drop-shadow(0 0 8px rgba(244, 210, 122, 0.48));
+}
+
+button[data-bet-id]:not(:disabled):active .chip-stack-interactive {
+  transform: translateY(-1px) scale(1.04);
 }
 
 /* Winning cell gentle brass shimmer */
@@ -142,7 +170,8 @@
   .animate-fade-in {
     animation: none;
   }
-  .theatre-transition {
+  .theatre-transition,
+  .chip-stack-interactive {
     transition: none;
   }
   .animate-payout-toast {

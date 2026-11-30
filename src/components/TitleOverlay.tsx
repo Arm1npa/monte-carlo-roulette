@@ -4,17 +4,27 @@ import {
   formatCurrency,
 } from '../game/rouletteEngine';
 
+export interface SavedSessionSummary {
+  balance: number;
+  activeBetTotal: number;
+  totalSpins: number;
+}
+
 interface TitleOverlayProps {
   selectedBankroll: number;
+  savedSessionInfo?: SavedSessionSummary | null;
   onSelectBankroll: (amount: number) => void;
   onStart: () => void;
+  onResumeSaved?: () => void;
   onOpenGuide: () => void;
 }
 
 export const TitleOverlay: React.FC<TitleOverlayProps> = ({
   selectedBankroll,
+  savedSessionInfo,
   onSelectBankroll,
   onStart,
+  onResumeSaved,
   onOpenGuide,
 }) => {
   return (
@@ -64,14 +74,53 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
             </div>
           </div>
 
-          <p className="mb-8 max-w-md text-base leading-relaxed text-[#C2BEB4]">
+          <p className="mb-6 max-w-md text-base leading-relaxed text-[#C2BEB4]">
             Place straight, split, corner, outside, and French call bets with simulated funds on an authentic 37-pocket European wheel.
           </p>
+
+          {/* Saved Session Resume Banner (when a persisted session exists in localStorage) */}
+          {savedSessionInfo && onResumeSaved && (
+            <div
+              data-testid="saved-session-banner"
+              className="mb-6 w-full max-w-md rounded-lg border border-[#D4A44B]/45 bg-[#12221B] p-4 shadow-[0_8px_24px_rgba(0,0,0,0.45)]"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-[#F4D27A]">
+                  Saved Session Available
+                </span>
+                <span className="font-mono text-xs text-[#9FB0A6] tabular-nums">
+                  {savedSessionInfo.totalSpins}{' '}
+                  {savedSessionInfo.totalSpins === 1 ? 'spin' : 'spins'}
+                  {savedSessionInfo.activeBetTotal > 0
+                    ? ` · ${formatCurrency(savedSessionInfo.activeBetTotal)} on felt`
+                    : ''}
+                </span>
+              </div>
+              <div className="mt-2 flex items-center justify-between gap-3">
+                <div>
+                  <span className="text-xs text-[#A8B8AF]">Bankroll: </span>
+                  <strong className="font-mono text-base font-bold text-[#FAF4E8] tabular-nums">
+                    {formatCurrency(savedSessionInfo.balance)}
+                  </strong>
+                </div>
+                <button
+                  type="button"
+                  data-testid="resume-saved-session-btn"
+                  onClick={onResumeSaved}
+                  className="h-9 rounded-md bg-[#D4A44B] px-4 text-xs font-bold uppercase tracking-wider text-[#120D06] hover:bg-[#E4B861] transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  Resume Session
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Starting Simulated Bankroll Selector */}
           <div className="mb-7 w-full max-w-md">
             <p className="mb-2.5 text-xs font-medium tracking-wider text-[#A8A399] uppercase">
-              Starting Simulated Bankroll
+              {savedSessionInfo
+                ? 'Or Start Fresh With New Bankroll'
+                : 'Starting Simulated Bankroll'}
             </p>
             <div
               className="grid grid-cols-3 gap-2.5"
@@ -108,7 +157,7 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
               onClick={onStart}
               className="h-13 rounded-md bg-[#D4A44B] px-9 text-base font-bold tracking-wider text-[#120D06] uppercase shadow-[0_6px_22px_rgba(212,164,75,0.32)] transition-transform duration-150 hover:bg-[#E4B861] active:scale-[0.98] cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FAF4E8]"
             >
-              Enter Table
+              {savedSessionInfo ? 'Start New Session' : 'Enter Table'}
             </button>
             <button
               type="button"
@@ -119,7 +168,7 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
             </button>
           </div>
           <span className="mt-3 text-xs text-[#9C978C]">
-            Free simulated chips · Instant refills anytime · Full interactive rules & odds guide
+            Free simulated chips · Auto-saved session across browser refreshes · Instant refills
           </span>
         </div>
 
