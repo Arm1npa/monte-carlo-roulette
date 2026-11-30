@@ -1,0 +1,6 @@
+{
+  "name": "Monte Carlo Roulette",
+  "description": "A modern European Roulette simulator with simulated money, authentic canvas wheel physics, inside and outside bets, and procedural casino audio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
