@@ -157,6 +157,25 @@ button[data-bet-id]:not(:disabled):active .chip-stack-interactive {
   animation: fadeInScrim 180ms ease-out forwards;
 }
 
+@keyframes streakBadgePop {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.7;
+  }
+  55% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-streak-pop {
+  animation: streakBadgePop 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 .theatre-transition {
   transition:
     opacity 480ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -167,7 +186,8 @@ button[data-bet-id]:not(:disabled):active .chip-stack-interactive {
   .animate-chip-settle,
   .winning-spot,
   .animate-drawer-slide-left,
-  .animate-fade-in {
+  .animate-fade-in,
+  .animate-streak-pop {
     animation: none;
   }
   .theatre-transition,

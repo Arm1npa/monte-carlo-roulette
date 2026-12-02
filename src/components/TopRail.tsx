@@ -8,14 +8,17 @@ import {
   SlidersHorizontal,
   PanelLeftOpen,
   HelpCircle,
+  Flame,
 } from 'lucide-react';
 import { SpinRecord, formatCurrency, getColorLabel } from '../game/rouletteEngine';
+import { WinningStreakSummary } from '../game/streakEngine';
 
 interface TopRailProps {
   balance: number;
   currentBet: number;
   lastWin: number;
   history: SpinRecord[];
+  streakSummary: WinningStreakSummary;
   statsOpen: boolean;
   insightsOpen: boolean;
   guideOpen: boolean;
@@ -26,6 +29,7 @@ interface TopRailProps {
   onToggleStats: () => void;
   onToggleInsights: () => void;
   onToggleGuide: () => void;
+  onHoverStreakNumbers?: (numbers: readonly number[] | undefined) => void;
   onRefill: () => void;
   onToggleFast: () => void;
   onOpenSettings: () => void;
@@ -37,6 +41,7 @@ export const TopRail: React.FC<TopRailProps> = ({
   currentBet,
   lastWin,
   history,
+  streakSummary,
   statsOpen,
   insightsOpen,
   guideOpen,
@@ -47,16 +52,47 @@ export const TopRail: React.FC<TopRailProps> = ({
   onToggleStats,
   onToggleInsights,
   onToggleGuide,
+  onHoverStreakNumbers,
   onRefill,
   onToggleFast,
   onOpenSettings,
   onOpenPause,
 }) => {
+  const { primary, activeStreaks } = streakSummary;
+
+  const streakContainerToneClass = !primary.isStreak
+    ? primary.count === 1
+      ? 'border-[#E8C476]/25 bg-[#150D07] text-[#DED6C6] hover:border-[#E8C476]/50'
+      : 'border-white/10 bg-[#140C06]/80 text-[#8E8679]'
+    : primary.tone === 'red'
+    ? 'border-[#F87171]/65 bg-gradient-to-r from-[#581010] to-[#350808] text-[#FAF4E8] shadow-[0_0_14px_rgba(220,38,38,0.32)]'
+    : primary.tone === 'black'
+    ? 'border-[#E8C476]/65 bg-gradient-to-r from-[#1A2430] to-[#0E141B] text-[#FAF4E8] shadow-[0_0_14px_rgba(244,210,122,0.22)]'
+    : primary.tone === 'green'
+    ? 'border-[#34D399]/65 bg-gradient-to-r from-[#064E35] to-[#043222] text-[#FAF4E8] shadow-[0_0_14px_rgba(16,185,129,0.32)]'
+    : 'border-[#F4D27A]/70 bg-gradient-to-r from-[#3D2A0D] to-[#261907] text-[#F4D27A] shadow-[0_0_14px_rgba(244,210,122,0.26)]';
+
+  const streakPipClass =
+    primary.tone === 'red'
+      ? 'bg-[#DC2626] ring-1 ring-[#FCA5A5]/70'
+      : primary.tone === 'black'
+      ? 'bg-[#161E28] ring-1 ring-white/45'
+      : primary.tone === 'green'
+      ? 'bg-[#077A52] ring-1 ring-[#6EE7B7]/70'
+      : 'bg-[#D4A44B] ring-1 ring-[#F4D27A]';
+
+  const streakTooltip =
+    activeStreaks.length > 1
+      ? `Active Streaks: ${activeStreaks.map((s) => s.label).join(' · ')} (Hover to preview on felt)`
+      : primary.count > 0
+      ? `Current Streak: ${primary.label} (Hover to preview on felt)`
+      : 'Spin the wheel to track consecutive winning streaks';
+
   return (
     <div className="walnut-rail relative z-30 w-full border-b border-[#D4A44B]/30 px-3 py-2.5 sm:px-6">
       <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-5 gap-y-2">
-        {/* Table Title + Recent Numbers Marquee + Insights, Detailed Statistics & Guide Triggers */}
-        <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+        {/* Table Title + Recent Numbers Marquee + Streak Indicator + Triggers */}
+        <div className="flex min-w-0 flex-wrap items-center gap-3 sm:gap-4">
           <div className="flex items-center gap-2.5 shrink-0">
             <svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true">
               <circle cx="32" cy="32" r="28" fill="#120904" stroke="#D4A44B" strokeWidth="3" />
@@ -71,7 +107,7 @@ export const TopRail: React.FC<TopRailProps> = ({
           </div>
 
           {/* History Strip + Spin Insights Drawer, Statistics Modal & How to Play Guide Triggers */}
-          <div className="relative flex items-center gap-2 border-l border-[#E8C476]/20 pl-3 sm:pl-4">
+          <div className="relative flex flex-wrap items-center gap-2 border-l border-[#E8C476]/20 pl-3 sm:pl-4">
             <button
               type="button"
               aria-expanded={insightsOpen}
@@ -151,6 +187,54 @@ export const TopRail: React.FC<TopRailProps> = ({
                     {rec.winningNumber}
                   </span>
                 ))
+              )}
+            </div>
+
+            {/* Live Winning Streak Visual Indicator */}
+            <div
+              key={`${primary.category}-${primary.key}-${primary.count}`}
+              role="status"
+              aria-live="polite"
+              aria-label={`Winning streak: ${primary.label}`}
+              data-testid="winning-streak-indicator"
+              data-streak-count={primary.count}
+              data-streak-category={primary.category}
+              data-streak-key={primary.key}
+              data-streak-active={primary.isStreak ? 'true' : 'false'}
+              title={streakTooltip}
+              onMouseEnter={() => {
+                if (primary.coveredNumbers.length > 0 && onHoverStreakNumbers) {
+                  onHoverStreakNumbers(primary.coveredNumbers);
+                }
+              }}
+              onMouseLeave={() => {
+                if (onHoverStreakNumbers) {
+                  onHoverStreakNumbers(undefined);
+                }
+              }}
+              className={`animate-streak-pop inline-flex h-7 items-center gap-1.5 rounded-[5px] border px-2.5 text-xs font-semibold tracking-tight whitespace-nowrap select-none transition-colors ${streakContainerToneClass}`}
+            >
+              <Flame
+                className={`h-3.5 w-3.5 shrink-0 ${
+                  primary.count >= 3
+                    ? 'text-[#F59E0B]'
+                    : primary.isStreak
+                    ? 'text-[#F4D27A]'
+                    : 'text-[#8E8679]'
+                }`}
+                aria-hidden="true"
+              />
+              {primary.count > 0 && (
+                <span
+                  aria-hidden="true"
+                  className={`inline-block h-2.5 w-2.5 shrink-0 rounded-[2px] ${streakPipClass}`}
+                />
+              )}
+              <span data-testid="winning-streak-label">{primary.label}</span>
+              {primary.count >= 3 && (
+                <span className="ml-0.5 rounded-[3px] border border-[#F4D27A]/45 bg-[#F4D27A]/20 px-1 py-0.2 font-mono text-[9px] font-bold uppercase tracking-wider text-[#F4D27A]">
+                  {primary.intensity === 'blazing' ? 'ON FIRE' : 'HOT'}
+                </span>
               )}
             </div>
           </div>

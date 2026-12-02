@@ -8,9 +8,12 @@ import {
   StatsSortMode,
   filterAndSortNumberStats,
 } from '../game/statisticsEngine';
+import { BankrollTrendSummary } from '../game/bankrollChartEngine';
+import { BankrollChart } from './BankrollChart';
 
 interface StatisticsModalProps {
   stats: SessionStatistics;
+  bankrollTrend: BankrollTrendSummary;
   isSpinning: boolean;
   onQuickBet: (betId: string) => void;
   onClose: () => void;
@@ -52,6 +55,7 @@ function formatDelta(delta: number, totalSpins: number): string {
 
 export const StatisticsModal: React.FC<StatisticsModalProps> = ({
   stats,
+  bankrollTrend,
   isSpinning,
   onQuickBet,
   onClose,
@@ -117,7 +121,10 @@ export const StatisticsModal: React.FC<StatisticsModalProps> = ({
 
         {/* Scrollable Dashboard Content */}
         <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6 space-y-6">
-          {/* SECTION 1: Color (Red / Black / Zero) & Parity (Odd / Even) Session Ratios */}
+          {/* SECTION 1: Session Bankroll Balance & Performance Trend (Recharts) */}
+          <BankrollChart summary={bankrollTrend} />
+
+          {/* SECTION 2: Color (Red / Black / Zero) & Parity (Odd / Even) Session Ratios */}
           <section aria-label="Color and Parity Session Ratios">
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               {/* Color Distribution Panel */}

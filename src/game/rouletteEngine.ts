@@ -39,6 +39,8 @@ export interface SpinRecord {
   totalBet: number;
   totalReturn: number;
   netProfit: number;
+  /** Player bankroll balance immediately after this spin resolved */
+  balanceAfter?: number;
   winningBetIds: string[];
   winningPayouts: WinningSpotPayout[];
 }
@@ -679,6 +681,7 @@ export function resolveSpin(
   }
 
   const netProfit = totalReturn - totalBet;
+  const nextBalance = state.balance + totalReturn;
   const record: SpinRecord = {
     id: state.totalSpins + 1,
     winningNumber,
@@ -686,6 +689,7 @@ export function resolveSpin(
     totalBet,
     totalReturn,
     netProfit,
+    balanceAfter: nextBalance,
     winningBetIds,
     winningPayouts,
   };
@@ -696,7 +700,7 @@ export function resolveSpin(
     record,
     state: {
       ...state,
-      balance: state.balance + totalReturn,
+      balance: nextBalance,
       lastRoundBets: totalBet > 0 ? { ...state.activeBets } : state.lastRoundBets,
       activeBets: {},
       betHistoryStack: [],

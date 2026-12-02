@@ -151,6 +151,10 @@ function sanitizeSpinRecord(raw: unknown, fallbackId: number): SpinRecord | null
       )
     : [];
 
+  const balanceAfter = isFiniteNonNegativeNumber(r.balanceAfter)
+    ? Math.round(r.balanceAfter)
+    : undefined;
+
   return {
     id,
     winningNumber,
@@ -158,6 +162,7 @@ function sanitizeSpinRecord(raw: unknown, fallbackId: number): SpinRecord | null
     totalBet,
     totalReturn,
     netProfit,
+    ...(balanceAfter !== undefined ? { balanceAfter } : {}),
     winningBetIds,
     winningPayouts: sanitizeWinningPayouts(r.winningPayouts),
   };

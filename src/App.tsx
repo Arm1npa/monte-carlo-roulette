@@ -37,6 +37,8 @@ import {
   createInitialStrategyState,
 } from './game/strategyEngine';
 import { computeSessionStatistics } from './game/statisticsEngine';
+import { computeWinningStreak } from './game/streakEngine';
+import { buildBankrollTrendSeries } from './game/bankrollChartEngine';
 import { usePersistedGameState } from './game/usePersistedGameState';
 import { RouletteWheel, SpinRequest } from './components/RouletteWheel';
 import { BettingBoard } from './components/BettingBoard';
@@ -161,6 +163,16 @@ export default function App() {
   const sessionStats = useMemo(
     () => computeSessionStatistics(gameState.allSpinNumbers),
     [gameState.allSpinNumbers]
+  );
+
+  const streakSummary = useMemo(
+    () => computeWinningStreak(gameState.allSpinNumbers),
+    [gameState.allSpinNumbers]
+  );
+
+  const bankrollTrend = useMemo(
+    () => buildBankrollTrendSeries(gameState),
+    [gameState]
   );
 
   const lastWinningNumber = gameState.lastResult?.winningNumber ?? null;
@@ -814,6 +826,7 @@ export default function App() {
           currentBet={currentBet}
           lastWin={gameState.lastResult?.totalReturn ?? 0}
           history={gameState.spinHistory}
+          streakSummary={streakSummary}
           statsOpen={statsOpen}
           insightsOpen={insightsOpen}
           guideOpen={guideOpen}
@@ -840,6 +853,7 @@ export default function App() {
             setGuideHighlight(null);
             setGuideOpen((open) => !open);
           }}
+          onHoverStreakNumbers={setHoverCallNumbers}
           onRefill={handleRefill}
           onToggleFast={handleToggleFast}
           onOpenSettings={() => {
@@ -1083,6 +1097,7 @@ export default function App() {
       {statsOpen && (
         <StatisticsModal
           stats={sessionStats}
+          bankrollTrend={bankrollTrend}
           isSpinning={isSpinning}
           onQuickBet={(betId) => handlePlaceBet(betId)}
           onClose={() => setStatsOpen(false)}
